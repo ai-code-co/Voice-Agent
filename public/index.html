@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Outbound Campaign Dashboard</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #f0f2f5;
+      color: #1a1a2e;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #1a1a2e;
+      color: #fff;
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 { font-size: 22px; font-weight: 600; }
+
+    .container { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    .card h2 {
+      font-size: 18px;
+      margin-bottom: 16px;
+      color: #1a1a2e;
+      border-bottom: 2px solid #f0f2f5;
+      padding-bottom: 8px;
+    }
+
+    .form-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .form-row input, .form-row textarea, .form-row select {
+      flex: 1;
+      padding: 10px 14px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 14px;
+      min-width: 200px;
+    }
+
+    .form-row textarea { min-height: 80px; resize: vertical; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #555;
+      margin-bottom: 4px;
+    }
+
+    .form-group { flex: 1; min-width: 200px; }
+
+    button {
+      padding: 10px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #16a34a; color: #fff; }
+    .btn-success:hover { background: #15803d; }
+    .btn-danger { background: #dc2626; color: #fff; }
+    .btn-danger:hover { background: #b91c1c; }
+    .btn-sm { padding: 6px 14px; font-size: 13px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid #e5e7eb;
+    }
+
+    th { background: #f8f9fa; font-weight: 600; color: #555; font-size: 13px; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-yellow { background: #fef9c3; color: #854d0e; }
+    .badge-red { background: #fee2e2; color: #991b1b; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-overlay.active { display: flex; }
+
+    .modal {
+      background: #fff;
+      border-radius: 12px;
+      padding: 28px;
+      max-width: 650px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+
+    .modal h3 { font-size: 18px; margin-bottom: 16px; }
+
+    .modal-close {
+      float: right;
+      background: none;
+      border: none;
+      font-size: 22px;
+      cursor: pointer;
+      color: #888;
+      padding: 0;
+    }
+
+    .transcript-box {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 16px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+
+    .transcript-entry {
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+    }
+
+    .transcript-entry.agent { background: #dbeafe; }
+    .transcript-entry.user { background: #dcfce7; }
+
+    .transcript-entry .role {
+      font-weight: 700;
+      font-size: 12px;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+
+    .transcript-entry .role.agent { color: #1e40af; }
+    .transcript-entry .role.user { color: #166534; }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px;
+      color: #999;
+      font-size: 14px;
+    }
+
+    .status-bar {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .stat { font-size: 14px; }
+    .stat strong { font-size: 20px; }
+
+    .webhook-input {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+
+    .webhook-input input { flex: 1; }
+    .webhook-input label { white-space: nowrap; }
+
+    #refreshBtn { background: #6b7280; color: #fff; }
+    #refreshBtn:hover { background: #4b5563; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Outbound Campaign Dashboard</h1>
+  <button id="refreshBtn" class="btn-sm" onclick="loadCampaigns()">Refresh</button>
+</header>
+
+<div class="container">
+
+  <!-- Create Campaign -->
+  <div class="card">
+    <h2>Create New Campaign</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Campaign Name</label>
+        <input type="text" id="campaignName" placeholder="e.g. March Outreach" />
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Upload CSV (columns: firstname, lastname, phone_number)</label>
+        <input type="file" id="csvFile" accept=".csv" />
+      </div>
+    </div>
+    <button class="btn-primary" onclick="createCampaign()">Create Campaign</button>
+  </div>
+
+  <!-- Webhook URL -->
+  <div class="card">
+    <h2>Webhook Configuration</h2>
+    <div class="webhook-input">
+      <label>ngrok Base URL:</label>
+      <input type="text" id="webhookUrl" placeholder="https://xxxx.ngrok-free.app" />
+    </div>
+    <p style="font-size:12px;color:#888;">Enter your current ngrok URL (without trailing slash). This is used when starting a campaign.</p>
+  </div>
+
+  <!-- Campaigns List -->
+  <div class="card">
+    <h2>Campaigns</h2>
+    <div id="campaignsList"></div>
+  </div>
+
+</div>
+
+<!-- Contact Detail Modal -->
+<div class="modal-overlay" id="detailModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">&times;</button>
+    <h3 id="modalTitle">Contact Details</h3>
+    <div id="modalContent"></div>
+  </div>
+</div>
+
+<script>
+  const API = "";
+
+  async function createCampaign() {
+    const name = document.getElementById("campaignName").value.trim();
+    const fileInput = document.getElementById("csvFile");
+
+    if (!name || !fileInput.files[0]) {
+      alert("Please enter a campaign name and select a CSV file.");
+      return;
+    }
+
+    const formData = new FormData();
+    formData.append("csvFile", fileInput.files[0]);
+    formData.append("campaignName", name);
+
+    try {
+      const res = await fetch(`${API}/api/campaign/upload-csv`, {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+
+      if (data.success) {
+        alert(`Campaign created! ${data.contactsCount} contacts loaded.`);
+        document.getElementById("campaignName").value = "";
+        fileInput.value = "";
+        loadCampaigns();
+      } else {
+        alert("Error: " + (data.error || "Unknown error"));
+      }
+    } catch (err) {
+      alert("Error creating campaign: " + err.message);
+    }
+  }
+
+  async function loadCampaigns() {
+    try {
+      const res = await fetch(`${API}/api/campaign/list`);
+      const campaigns = await res.json();
+
+      const container = document.getElementById("campaignsList");
+
+      if (campaigns.length === 0) {
+        container.innerHTML = '<div class="empty-state">No campaigns yet. Create one above.</div>';
+        return;
+      }
+
+      let hasRunning = false;
+      let html = "";
+      for (const c of campaigns) {
+        if (c.status === "running") hasRunning = true;
+        const allDone = c.calledCount === c.totalContacts && c.totalContacts > 0;
+        const displayStatus = (c.status === "running" && allDone) ? "completed" : c.status;
+
+        html += `
+          <div class="card" style="margin-bottom:12px; border-left: 4px solid ${
+            displayStatus === "running" ? "#2563eb" : displayStatus === "completed" ? "#16a34a" : displayStatus === "stopped" ? "#dc2626" : "#d1d5db"
+          };">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+              <div>
+                <strong style="font-size:16px;">${c.name}</strong>
+                <span class="badge ${
+                  displayStatus === "running" ? "badge-blue" : displayStatus === "completed" ? "badge-green" : displayStatus === "stopped" ? "badge-red" : "badge-yellow"
+                }" style="margin-left:8px;">${displayStatus.toUpperCase()}</span>
+              </div>
+              <div style="display:flex;gap:8px;">
+                ${displayStatus === "pending" || displayStatus === "stopped"
+                  ? `<button class="btn-success btn-sm" onclick="startCampaign('${c._id}')">Start Calling</button>`
+                  : ""}
+                ${displayStatus === "running"
+                  ? `<button class="btn-danger btn-sm" onclick="stopCampaign('${c._id}')">Stop</button>`
+                  : ""}
+              </div>
+            </div>
+            <div class="status-bar">
+              <div class="stat"><strong>${c.calledCount}</strong> Called</div>
+              <div class="stat"><strong>${c.pendingCount}</strong> Pending</div>
+              <div class="stat"><strong>${c.totalContacts}</strong> Total</div>
+            </div>
+            <button class="btn-primary btn-sm" onclick="loadCampaignDetails('${c._id}')">View Contacts</button>
+          </div>`;
+      }
+      container.innerHTML = html;
+
+      if (hasRunning) {
+        clearInterval(pollInterval);
+        pollInterval = setInterval(loadCampaigns, 3000);
+      } else {
+        clearInterval(pollInterval);
+        pollInterval = setInterval(loadCampaigns, 10000);
+      }
+    } catch (err) {
+      console.error("Error loading campaigns:", err);
+    }
+  }
+
+  async function startCampaign(campaignId) {
+    const webhookBaseUrl = document.getElementById("webhookUrl").value.trim();
+    if (!webhookBaseUrl) {
+      alert("Please enter your ngrok base URL first.");
+      return;
+    }
+
+    try {
+      const res = await fetch(`${API}/api/campaign/${campaignId}/start`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ webhookBaseUrl }),
+      });
+      const data = await res.json();
+      if (!data.success) {
+        alert(data.message);
+        return;
+      }
+      loadCampaigns();
+    } catch (err) {
+      alert("Error starting campaign: " + err.message);
+    }
+  }
+
+  async function stopCampaign(campaignId) {
+    try {
+      await fetch(`${API}/api/campaign/${campaignId}/stop`, { method: "POST" });
+      loadCampaigns();
+    } catch (err) {
+      alert("Error stopping campaign: " + err.message);
+    }
+  }
+
+  async function loadCampaignDetails(campaignId) {
+    try {
+      const res = await fetch(`${API}/api/campaign/${campaignId}`);
+      const campaign = await res.json();
+
+      const called = campaign.contacts.filter((c) => c.connected);
+      const pending = campaign.contacts.filter((c) => !c.connected && !c.error);
+      const failed = campaign.contacts.filter((c) => c.error);
+
+      let html = `<h3 style="margin-bottom:8px">${campaign.name}</h3>`;
+      html += `<p style="font-size:13px;color:#888;margin-bottom:4px;"><strong>Questions:</strong></p>`;
+      html += `<ul style="font-size:13px;color:#555;margin-bottom:16px;padding-left:20px;">`;
+      campaign.questions.forEach((q) => { html += `<li>${q}</li>`; });
+      html += `</ul>`;
+
+      if (called.length > 0) {
+        html += `<h4 style="color:#166534;margin-bottom:8px;">Called (${called.length})</h4>`;
+        html += buildContactTable(called, campaignId, true);
+      }
+
+      if (pending.length > 0) {
+        html += `<h4 style="color:#854d0e;margin:16px 0 8px;">Pending (${pending.length})</h4>`;
+        html += buildContactTable(pending, campaignId, false);
+      }
+
+      if (failed.length > 0) {
+        html += `<h4 style="color:#991b1b;margin:16px 0 8px;">Failed (${failed.length})</h4>`;
+        html += buildContactTable(failed, campaignId, false, true);
+      }
+
+      document.getElementById("modalTitle").textContent = "Campaign Details";
+      document.getElementById("modalContent").innerHTML = html;
+      document.getElementById("detailModal").classList.add("active");
+    } catch (err) {
+      alert("Error loading details: " + err.message);
+    }
+  }
+
+  function buildContactTable(contacts, campaignId, showDetails, showError = false) {
+    let html = `<table><thead><tr>
+      <th>Name</th><th>Phone</th><th>Status</th><th>Action</th>
+    </tr></thead><tbody>`;
+
+    contacts.forEach((c) => {
+      const status = c.connected
+        ? '<span class="badge badge-green">Connected</span>'
+        : c.error
+        ? `<span class="badge badge-red">${c.error}</span>`
+        : '<span class="badge badge-yellow">Scheduled</span>';
+
+      html += `<tr>
+        <td>${c.firstName} ${c.lastName}</td>
+        <td>${c.phone}</td>
+        <td>${status}</td>
+        <td><button class="btn-primary btn-sm" onclick="viewContact('${campaignId}','${c._id}')">Details</button></td>
+      </tr>`;
+    });
+
+    html += `</tbody></table>`;
+    return html;
+  }
+
+  async function viewContact(campaignId, contactId) {
+    try {
+      const res = await fetch(`${API}/api/campaign/${campaignId}/contact/${contactId}`);
+      const data = await res.json();
+      const c = data.contact;
+
+      let html = `
+        <div style="margin-bottom:16px;">
+          <p><strong>Name:</strong> ${c.firstName} ${c.lastName}</p>
+          <p><strong>Phone:</strong> ${c.phone}</p>
+          <p><strong>Status:</strong> ${c.connected ? "Connected" : c.error ? c.error : "Call Scheduled"}</p>
+          ${c.calledAt ? `<p><strong>Called At:</strong> ${new Date(c.calledAt).toLocaleString()}</p>` : ""}
+          ${c.callSid ? `<p><strong>Call SID:</strong> ${c.callSid}</p>` : ""}
+        </div>`;
+
+      if (c.transcription && c.transcription.length > 0) {
+        html += `<h4 style="margin-bottom:8px;">Transcription</h4><div class="transcript-box">`;
+        c.transcription.forEach((t) => {
+          html += `<div class="transcript-entry ${t.role}">
+            <div class="role ${t.role}">${t.role}</div>
+            <div>${t.message}</div>
+          </div>`;
+        });
+        html += `</div>`;
+      } else if (!c.connected) {
+        html += `<div class="empty-state" style="padding:20px;">Call is scheduled. Transcription will appear after the call.</div>`;
+      } else {
+        html += `<div class="empty-state" style="padding:20px;">No transcription available.</div>`;
+      }
+
+      document.getElementById("modalTitle").textContent = `${c.firstName} ${c.lastName}`;
+      document.getElementById("modalContent").innerHTML = html;
+    } catch (err) {
+      alert("Error loading contact: " + err.message);
+    }
+  }
+
+  function closeModal() {
+    document.getElementById("detailModal").classList.remove("active");
+  }
+
+  document.getElementById("detailModal").addEventListener("click", (e) => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  let pollInterval = setInterval(loadCampaigns, 10000);
+  loadCampaigns();
+</script>
+
+</body>
+</html>
